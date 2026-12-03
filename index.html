@@ -181,6 +181,9 @@
   .snd:hover{background:var(--paper);}
   .sounding .snd{background:var(--mark);color:#fff;}
   .reel .snd{right:auto;top:auto;left:var(--g);bottom:calc(var(--g) - 4px);}
+  @media (max-width:860px){
+    .r-three .snd,.r916 .snd{right:5px;top:5px;padding:3px 5px;font-size:7px;letter-spacing:.08em;}
+  }
   .say{display:flex;align-items:center;min-height:clamp(300px,42vw,560px);padding-inline:var(--g);}
   .say h2{font-size:clamp(1.6rem,3.6vw,2.8rem);}
 
@@ -571,6 +574,7 @@
     var v = vidOf(box); if(!v) return;
     if (sounding === box){ silence(); return; }
     silence();
+    if (typeof stopOthers === "function" && box.classList.contains("shot")) stopOthers(box);
     if (v.preload === "none") v.preload = "auto";
     box.classList.add("on");
     v.muted = false; v.volume = 1;
@@ -602,11 +606,22 @@
   }
   shots.forEach(function(s){ s.removeAttribute("href"); s.setAttribute("role","button"); s.setAttribute("tabindex","0"); });
 
+  /* одновременно играет только один ролик */
+  function stopOthers(keep){
+    shots.forEach(function(o){
+      if (o === keep) return;
+      var ov = o.querySelector("video"); if(!ov) return;
+      if (o === sounding) silence();
+      o.classList.remove("on"); ov.pause();
+    });
+  }
+
   /* наведение на десктопе — беззвучный предпросмотр */
   if (fine){
     shots.forEach(function(s){
       var v = s.querySelector("video"); if(!v) return;
       s.addEventListener("pointerenter", function(){
+        stopOthers(s);
         if (v.preload==="none") v.preload="auto";
         s.classList.add("on"); v.play().catch(function(){});
       });
@@ -624,7 +639,7 @@
       vis.forEach(function(r, el){ if (r > bestR){ bestR = r; best = el; } });
       shots.forEach(function(s){
         var v = s.querySelector("video"); if(!v) return;
-        if (s === best && bestR > .5){
+        if (s === best && bestR > .5 && (!sounding || sounding === s || !sounding.classList.contains("shot"))){
           if (v.preload==="none") v.preload="auto";
           s.classList.add("on"); v.play().catch(function(){});
         } else if (s !== sounding){
